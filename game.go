@@ -1,6 +1,6 @@
 package main
 
-import "github.com/gen2brain/raylib-go/raylib"
+import rl "github.com/gen2brain/raylib-go/raylib"
 
 const (
 	screenWidth  = 1000
@@ -16,6 +16,9 @@ var (
 	playerSrc    rl.Rectangle
 	playerDest   rl.Rectangle
 	playerSpeed  float32 = 3
+	musicPaused  bool
+	music        rl.Music
+	cam          rl.Camera2D
 )
 
 func drawScene() {
@@ -45,6 +48,9 @@ func input() {
 	if rl.IsKeyDown(rl.KeyD) || rl.IsKeyDown(rl.KeyRight) {
 		playerDest.X += playerSpeed
 	}
+	if rl.IsKeyPressed(rl.KeyQ) {
+		musicPaused = !musicPaused
+	}
 	// if playerDest.X < 0 {
 	// 	playerDest.X = 0
 	// }
@@ -53,7 +59,13 @@ func input() {
 func update() {
 
 	running = !rl.WindowShouldClose()
-
+	rl.UpdateMusicStream(music)
+	if musicPaused {
+		rl.PauseMusicStream(music)
+	} else {
+		rl.ResumeMusicStream(music)
+	}
+	cam.Target = rl.NewVector2(float32(playerDest.X-playerDest.Width/2), float32(playerDest.Y-playerDest.Height))
 }
 
 func init() {
@@ -65,12 +77,18 @@ func init() {
 
 	playerSrc = rl.NewRectangle(0, 0, 48, 48)
 	playerDest = rl.NewRectangle(200, 200, 100, 100)
+	rl.InitAudioDevice()
+	music = rl.LoadMusicStream("./res/audio/music.mp3")
+	musicPaused = false
+	rl.PlayMusicStream(music)
+	cam = rl.NewCamera2D(rl.NewVector2(float32(screenWidth/2), float32(screenHeight/2)), rl.NewVector2(float32(playerDest.X-playerDest.Width/2), float32(playerDest.Y-playerDest.Height)), 0.0, 1.0)
 }
 
 func quit() {
 	rl.UnloadTexture(playerSprite)
 	rl.UnloadTexture(grassSprite)
-
+	rl.UnloadMusicStream(music)
+	rl.CloseAudioDevice()
 	rl.CloseWindow()
 
 }
@@ -78,7 +96,9 @@ func quit() {
 func render() {
 	rl.BeginDrawing()
 	rl.ClearBackground(bkgColor)
+	rl.BeginMode2D(cam)
 	drawScene()
+	rl.EndMode2D()
 	rl.EndDrawing()
 }
 
