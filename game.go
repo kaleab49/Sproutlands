@@ -11,14 +11,19 @@ var (
 	running  = true
 	bkgColor = rl.NewColor(147, 211, 196, 255)
 
-	grassSprite  rl.Texture2D
-	playerSprite rl.Texture2D
-	playerSrc    rl.Rectangle
-	playerDest   rl.Rectangle
-	playerSpeed  float32 = 3
-	musicPaused  bool
-	music        rl.Music
-	cam          rl.Camera2D
+	grassSprite                                   rl.Texture2D
+	playerSprite                                  rl.Texture2D
+	playerSrc                                     rl.Rectangle
+	playerDest                                    rl.Rectangle
+	playerSpeed                                   float32 = 1.5
+	musicPaused                                   bool
+	music                                         rl.Music
+	cam                                           rl.Camera2D
+	playerMoving                                  bool
+	playerDir                                     int
+	playerUp, playerDown, playerRight, playerLeft bool
+	playerFrame                                   int
+	frameCount                                    int
 )
 
 func drawScene() {
@@ -38,15 +43,33 @@ func drawScene() {
 func input() {
 	if rl.IsKeyDown(rl.KeyW) || rl.IsKeyDown(rl.KeyUp) {
 		playerDest.Y -= playerSpeed
+		playerMoving = true
+		playerDir = 1
+		playerUp = true
 	}
 	if rl.IsKeyDown(rl.KeyS) || rl.IsKeyDown(rl.KeyDown) {
 		playerDest.Y += playerSpeed
+		playerMoving = true
+
+		playerDir = 0
+		playerDown = true
+
 	}
 	if rl.IsKeyDown(rl.KeyA) || rl.IsKeyDown(rl.KeyLeft) {
 		playerDest.X -= playerSpeed
+		playerMoving = true
+
+		playerDir = 2
+		playerLeft = true
+
 	}
 	if rl.IsKeyDown(rl.KeyD) || rl.IsKeyDown(rl.KeyRight) {
 		playerDest.X += playerSpeed
+		playerMoving = true
+
+		playerDir = 3
+		playerRight = true
+
 	}
 	if rl.IsKeyPressed(rl.KeyQ) {
 		musicPaused = !musicPaused
@@ -59,6 +82,31 @@ func input() {
 func update() {
 
 	running = !rl.WindowShouldClose()
+	if playerMoving {
+		if playerUp {
+			playerDest.Y -= playerSpeed
+		}
+		if playerDown {
+			playerDest.Y += playerSpeed
+		}
+		if playerLeft {
+			playerDest.X -= playerSpeed
+		}
+		if playerRight {
+			playerDest.X += playerSpeed
+		}
+		if frameCount%8 == 1 {
+			playerFrame++
+		}
+	}
+	frameCount++
+
+	if playerFrame > 3 {
+		playerFrame = 0
+	}
+	playerSrc.X = playerSrc.Width * float32(playerFrame)
+	playerSrc.Y = playerSrc.Height * float32(playerDir)
+
 	rl.UpdateMusicStream(music)
 	if musicPaused {
 		rl.PauseMusicStream(music)
@@ -66,6 +114,8 @@ func update() {
 		rl.ResumeMusicStream(music)
 	}
 	cam.Target = rl.NewVector2(float32(playerDest.X-playerDest.Width/2), float32(playerDest.Y-playerDest.Height))
+	playerMoving = false
+	playerUp, playerDown, playerRight, playerLeft = false, false, false, false
 }
 
 func init() {
